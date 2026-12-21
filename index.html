@@ -261,10 +261,16 @@ f.onsubmit = async e => {
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ ...d, Reference: ref, _subject: "Booking " + ref, _template: "table" })
     });
-    if (String((await r.json()).success) !== "true") throw 0;
+    const reply = await r.json();
+    if (String(reply.success) !== "true") throw new Error(reply.message || "Email service refused the request");
     done(ref, d, "Booking sent. We will contact you to confirm.");
-  } catch {
-    msg.textContent = tr("The email did not send. Please use WhatsApp.");
+  } catch (err) {
+    const a = document.createElement("a");
+    a.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Booking " + ref) + "&body=" + encodeURIComponent(text(d));
+    a.textContent = " ✉ Open my email app instead";
+    a.style.color = "var(--light)";
+    msg.textContent = tr("The email did not send. Please use WhatsApp.") + " (" + (err.message || "network error") + ")";
+    msg.append(document.createElement("br"), a);
   }
   e.submitter.disabled = false;
 };
